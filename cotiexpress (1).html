@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CotiExpress — Cotizaciones</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:    #111111;
+      --soft:   #f5f3ef;
+      --line:   #dedad4;
+      --accent: #c8502a;
+      --muted:  #888580;
+      --white:  #ffffff;
+      --radius: 4px;
+      --shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+
+    html { font-size: 15px; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--soft);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--white);
+      border-bottom: 1px solid var(--line);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.55rem;
+      letter-spacing: -.5px;
+      color: var(--ink);
+      margin-right: 1.5rem;
+    }
+    .brand span { color: var(--accent); }
+    .topbar-actions { display: flex; gap: .6rem; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .45rem 1rem;
+      border-radius: var(--radius);
+      font-family: inherit; font-size: .82rem; font-weight: 500;
+      cursor: pointer; border: none; transition: all .15s;
+    }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--line); color: var(--ink);
+    }
+    .btn-ghost:hover { background: var(--soft); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #b3441f; }
+    .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+    .btn-outline:hover { background: #fdf0ec; }
+
+    /* ── LAYOUT ── */
+    .app { display: flex; min-height: calc(100vh - 60px); }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: var(--white);
+      border-right: 1px solid var(--line);
+      padding: 1.5rem 1rem;
+      display: flex; flex-direction: column; gap: .25rem;
+    }
+    .sidebar-section {
+      font-size: .68rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted);
+      padding: .9rem .6rem .3rem;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: .65rem;
+      padding: .52rem .75rem;
+      border-radius: var(--radius);
+      font-size: .84rem; color: var(--muted);
+      cursor: pointer; transition: all .12s; border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--soft); color: var(--ink); }
+    .nav-item.active { background: #fdf0ec; color: var(--accent); font-weight: 500; }
+    .nav-item svg { flex-shrink: 0; }
+
+    /* ── MAIN ── */
+    .main { flex: 1; overflow-x: hidden; overflow-y: auto; }
+
+    /* ── VIEWS ── */
+    .view { display: none; padding: 2rem; }
+    .view.active { display: block; }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.75rem; flex-wrap: wrap; gap: .75rem;
+    }
+    .page-title { font-family: 'DM Serif Display', serif; font-size: 1.6rem; }
+    .page-sub { color: var(--muted); font-size: .83rem; margin-top: .15rem; }
+
+    /* ── SEARCH BAR ── */
+    .search-bar {
+      display: flex; gap: .5rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+    }
+    .search-bar .input { min-width: 130px; }
+    .input {
+      flex: 1; min-width: 0;
+      padding: .5rem .85rem;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      font-family: inherit; font-size: .85rem; background: var(--white);
+      color: var(--ink); outline: none; transition: border .15s;
+    }
+    .input:focus { border-color: var(--accent); }
+    select.input { cursor: pointer; }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: var(--white); border-radius: var(--radius);
+      border: 1px solid var(--line); overflow: hidden; box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    thead { background: var(--soft); }
+    th { padding: .7rem 1rem; text-align: left; font-weight: 600; font-size: .75rem;
+         text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+    td { padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafaf8; }
+    .badge {
+      display: inline-block; padding: .2rem .55rem; border-radius: 20px;
+      font-size: .72rem; font-weight: 600;
+    }
+    .badge-pending  { background:#fef3cd; color:#8a6200; }
+    .badge-sent     { background:#d1ecf1; color:#0c5460; }
+    .badge-approved { background:#d4edda; color:#155724; }
+    .badge-rejected { background:#f8d7da; color:#721c24; }
+
+    /* select color por estatus */
+    .sel-pending  { border-color: #e6b800 !important; color: #8a6200; }
+    .sel-approved { border-color: #28a745 !important; color: #155724; }
+    .sel-rejected { border-color: #dc3545 !important; color: #721c24; }
+
+    /* ── MODAL ── */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 200;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--white); border-radius: var(--radius);
+      box-shadow: 0 8px 40px rgba(0,0,0,.18);
+      width: 100%; max-width: 560px; max-height: 90vh;
+      overflow-y: auto; animation: modalIn .2s ease;
+    }
+    @keyframes modalIn {
+      from { opacity:0; transform: translateY(12px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line);
+    }
+    .modal-title { font-family: 'DM Serif Display', serif; font-size: 1.2rem; }
+    .modal-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); padding: .25rem; border-radius: var(--radius);
+    }
+    .modal-close:hover { background: var(--soft); color: var(--ink); }
+    .modal-body { padding: 1.5rem; }
+    .modal-row {
+      display: flex; justify-content: space-between;
+      padding: .5rem 0; border-bottom: 1px solid var(--line);
+      font-size: .85rem; gap: 1rem;
+    }
+    .modal-row:last-child { border-bottom: none; }
+    .modal-row-label { color: var(--muted); font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; flex-shrink: 0; }
+    .modal-row-val { text-align: right; font-weight: 500; word-break: break-word; }
+    .modal-section-title {
+      font-size: .7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted);
+      margin: 1.25rem 0 .6rem; padding-bottom: .3rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-items-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: .75rem; }
+    .modal-items-table th { text-align: left; padding: .35rem .5rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--soft); }
+    .modal-items-table td { padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+    .modal-items-table tr:last-child td { border-bottom: none; }
+    .modal-totals { margin-left: auto; width: 200px; font-size: .83rem; }
+    .modal-totals .r { display: flex; justify-content: space-between; padding: .3rem 0; border-bottom: 1px solid var(--line); }
+    .modal-totals .r:last-child { border-bottom: none; font-family: 'DM Serif Display', serif; font-size: .95rem; padding-top: .5rem; }
+    .modal-bank { margin-top: 1rem; padding: .85rem; background: var(--soft); border-radius: var(--radius); font-size: .8rem; line-height: 1.7; }
+
+    /* tabla mobile: cards */
+    @media (max-width: 600px) {
+      .table-wrap { border: none; box-shadow: none; background: transparent; }
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr {
+        background: var(--white); border: 1px solid var(--line);
+        border-radius: var(--radius); margin-bottom: .6rem;
+        padding: .75rem 1rem; box-shadow: var(--shadow);
+      }
+      tr:hover { background: #fafaf8; }
+      td {
+        padding: .25rem 0; border: none;
+        display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+        font-size: .83rem;
+      }
+      td::before {
+        content: attr(data-label);
+        font-size: .68rem; font-weight: 600; text-transform: uppercase;
+        letter-spacing: .06em; color: var(--muted); flex-shrink: 0;
+      }
+      td:last-child { padding-top: .5rem; margin-top: .25rem; border-top: 1px solid var(--line); }
+    }
+
+    /* ── FORM GRID ── */
+    .card {
+      background: var(--white); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.25rem;
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .card-title { font-family: 'DM Serif Display', serif; font-size: 1.1rem; margin-bottom: 1.1rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: .35rem; }
+    label { font-size: .78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── ITEMS TABLE ── */
+    .items-header {
+      display: grid;
+      grid-template-columns: 2fr 80px 110px 90px 32px;
+      gap: .5rem; padding: .5rem .25rem;
+      font-size: .72rem; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid var(--line); margin-bottom: .5rem;
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr 80px 110px 90px 32px;
+      gap: .5rem; align-items: center; margin-bottom: .5rem;
+    }
+    /* prevent inputs from overflowing */
+    .item-row .input { min-width: 0; width: 100%; }
+    .item-total { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-del { background: none; border: none; color: var(--muted); cursor: pointer; padding: .25rem; border-radius: var(--radius); flex-shrink: 0; }
+    .btn-del:hover { background: #fdf0ec; color: var(--accent); }
+
+    /* items mobile: stack each item as a labeled card */
+    @media (max-width: 600px) {
+      .items-header { display: none; }
+      .item-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+        gap: .45rem;
+        background: var(--soft); border-radius: var(--radius);
+        padding: .85rem .85rem .7rem; margin-bottom: .65rem;
+        position: relative; border: 1px solid var(--line);
+      }
+      /* Descripción spans full width, row 1 */
+      .item-row .input:nth-child(1) {
+        grid-column: 1 / -1;
+      }
+      /* Cant. and Precio side by side, row 2 */
+      .item-row .input:nth-child(2),
+      .item-row .input:nth-child(3) {
+        grid-column: auto;
+      }
+      /* Subtotal and delete button, row 3 */
+      .item-total {
+        grid-column: 1;
+        font-size: .83rem; color: var(--muted);
+        align-self: center;
+      }
+      .item-total::before { content: 'Subtotal: '; font-weight: 400; }
+      .btn-del {
+        grid-column: 2;
+        justify-self: end; align-self: center;
+      }
+      .totals-box { max-width: 100%; }
+    }
+
+    /* ── TOTALS ── */
+    .totals-box {
+      margin-left: auto; max-width: 280px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; margin-top: 1rem;
+    }
+    .totals-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .6rem 1rem; font-size: .85rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .totals-row:last-child { border-bottom: none; }
+    .totals-row.grand {
+      font-family: 'DM Serif Display', serif; font-size: 1.05rem;
+      background: var(--soft);
+    }
+    .totals-row label { font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .iva-select { display: flex; gap: .5rem; }
+    .iva-btn {
+      padding: .25rem .65rem; border-radius: 20px;
+      border: 1px solid var(--line); background: var(--white);
+      font-size: .75rem; cursor: pointer; font-family: inherit; transition: all .12s;
+    }
+    .iva-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* ── PREVIEW ── */
+    .preview-wrap {
+      background: var(--white); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 2.5rem 3rem;
+      box-shadow: var(--shadow); max-width: 800px;
+    }
+
+    /* CABECERA centrada */
+    .prev-hero {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding-bottom: 1.75rem;
+      border-bottom: 2px solid var(--ink); margin-bottom: 1.75rem;
+    }
+    .prev-logo-img {
+      width: 110px; height: 110px; object-fit: contain;
+      border-radius: 8px; margin-bottom: 1rem;
+    }
+    .prev-logo-placeholder {
+      width: 110px; height: 110px; border: 2px dashed var(--line);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: .7rem; margin-bottom: 1rem;
+    }
+    .prev-brand { font-family: 'DM Serif Display', serif; font-size: 2rem; line-height: 1; }
+    .prev-brand span { color: var(--accent); }
+    .prev-empresa-sub { font-size: .85rem; color: var(--muted); margin-top: .25rem; }
+    .prev-contact {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: .25rem 1.25rem; margin-top: .6rem; font-size: .78rem; color: var(--muted);
+    }
+    .prev-contact span { display: flex; align-items: center; gap: .3rem; }
+
+    /* FICHA de cotización */
+    .prev-ficha {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: .1rem; border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; margin-bottom: 1.75rem; font-size: .83rem;
+    }
+    .prev-ficha-cell {
+      padding: .55rem 1rem; border-bottom: 1px solid var(--line);
+    }
+    .prev-ficha-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .prev-ficha-cell:nth-child(odd) { background: var(--soft); }
+    .prev-ficha-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .15rem; }
+    .prev-ficha-val { font-weight: 500; }
+
+    /* DOS COLUMNAS: cliente | folio-fecha */
+    .prev-info-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .prev-info-block {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      padding: .85rem 1rem; font-size: .83rem;
+    }
+    .prev-info-block-title {
+      font-size: .68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: .5rem;
+      padding-bottom: .35rem; border-bottom: 1px solid var(--line);
+    }
+    .prev-info-line { line-height: 1.7; }
+    .prev-info-line strong { display: block; font-size: .9rem; }
+
+    /* TABLA productos */
+    .prev-items { width: 100%; border-collapse: collapse; font-size: .83rem; margin-bottom: 1.25rem; }
+    .prev-items thead tr { background: var(--ink); }
+    .prev-items th {
+      padding: .55rem .85rem; text-align: left;
+      font-size: .7rem; text-transform: uppercase; letter-spacing: .06em;
+      color: #fff; font-weight: 600;
+    }
+    .prev-items td { padding: .6rem .85rem; border-bottom: 1px solid var(--line); }
+    .prev-items tbody tr:last-child td { border-bottom: none; }
+    .prev-items tbody tr:nth-child(even) td { background: var(--soft); }
+
+    /* TOTALES */
+    .prev-totals-wrap { display: flex; justify-content: flex-end; margin-bottom: 1.75rem; }
+    .prev-totals { width: 240px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: .84rem; }
+    .prev-totals .r { display: flex; justify-content: space-between; padding: .55rem 1rem; border-bottom: 1px solid var(--line); }
+    .prev-totals .r:last-child {
+      border-bottom: none; background: var(--ink); color: #fff;
+      font-family: 'DM Serif Display', serif; font-size: 1rem;
+    }
+
+    /* NOTAS */
+    .prev-notes {
+      border-left: 3px solid var(--accent); padding: .6rem 1rem;
+      font-size: .8rem; color: var(--muted); background: #fdf0ec;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin-bottom: 1.5rem;
+    }
+    .prev-notes-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); margin-bottom: .2rem; }
+
+    /* BANCO */
+    .prev-bank {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; font-size: .81rem;
+    }
+    .prev-bank-header {
+      background: var(--soft); padding: .5rem 1rem;
+      font-size: .68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted);
+      border-bottom: 1px solid var(--line);
+    }
+    .prev-bank-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 0;
+    }
+    .prev-bank-cell {
+      padding: .6rem 1rem; border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+    }
+    .prev-bank-cell:nth-child(even) { border-right: none; }
+    .prev-bank-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .prev-bank-cell-label { font-size: .67rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .15rem; }
+    .prev-bank-cell-val { font-weight: 600; font-size: .85rem; }
+
+    @media (max-width: 600px) {
+      .preview-wrap { padding: 1.25rem 1rem; }
+      .prev-info-row { grid-template-columns: 1fr; }
+      .prev-ficha { grid-template-columns: 1fr; }
+      .prev-ficha-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .prev-ficha-cell:last-child { border-bottom: none; }
+      .prev-ficha-cell:nth-child(odd) { background: var(--white); }
+      .prev-ficha-cell:nth-child(even) { background: var(--soft); }
+      .prev-bank-grid { grid-template-columns: 1fr; }
+      .prev-bank-cell { border-right: none; }
+      .prev-bank-cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .prev-bank-cell:last-child { border-bottom: none; }
+    }
+
+    @media print {
+      .prev-hero { padding-bottom: 1.25rem; }
+    }
+
+    /* ── SETTINGS ── */
+    .settings-logo-upload {
+      width: 120px; height: 120px;
+      border: 2px dashed var(--line); border-radius: var(--radius);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; gap: .4rem; color: var(--muted); font-size: .78rem;
+      transition: all .15s;
+    }
+    .settings-logo-upload:hover { border-color: var(--accent); color: var(--accent); background: #fdf0ec; }
+    #logo-preview { max-width: 120px; max-height: 120px; border-radius: var(--radius); display: none; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--ink); color: #fff;
+      padding: .7rem 1.2rem; border-radius: var(--radius);
+      font-size: .83rem; box-shadow: 0 4px 20px rgba(0,0,0,.2);
+      opacity: 0; transform: translateY(8px);
+      transition: all .25s; pointer-events: none; z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── EMPTY STATE ── */
+    .empty { text-align: center; padding: 3rem; color: var(--muted); }
+    .empty-icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .4; }
+
+    /* ── MOBILE TOGGLE ── */
+    .menu-toggle {
+      display: none; background: none; border: none;
+      cursor: pointer; padding: .4rem; color: var(--ink);
+    }
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.35); z-index: 50;
+    }
+    .overlay.visible { display: block; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 720px) {
+      .card { padding: 1rem; }
+      .sidebar {
+        position: fixed; top: 60px; left: -260px; bottom: 0;
+        width: 240px; z-index: 60; transition: left .25s;
+      }
+      .sidebar.open { left: 0; }
+      .menu-toggle { display: flex; }
+      .preview-wrap { padding: 1.25rem; }
+      .preview-header { flex-direction: column; gap: 1rem; }
+      .preview-meta { text-align: left; }
+      .view { padding: 1rem; }
+      .topbar { padding: 0 1rem; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .page-header .btn, .menu-toggle { display: none !important; }
+      .app { display: block; }
+      .view { display: block !important; padding: 0; }
+      #view-preview { display: block !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:.75rem;">
+    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menú">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="brand">Coti<span>Express</span></div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="showView('nueva')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nuevo
+    </button>
+    <button class="btn btn-primary" onclick="guardar()">Guardar</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">Principal</div>
+    <button class="nav-item active" data-view="lista" onclick="showView('lista')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Cotizaciones
+    </button>
+    <button class="nav-item" data-view="nueva" onclick="showView('nueva')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nueva Cotización
+    </button>
+    <button class="nav-item" data-view="preview" onclick="generarPreview()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      Vista Previa
+    </button>
+    <div class="sidebar-section">Ajustes</div>
+    <button class="nav-item" data-view="config" onclick="showView('config')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Configuración
+    </button>
+  </nav>
+
+  <main class="main">
+
+    <!-- VISTA: LISTA -->
+    <div class="view active" id="view-lista">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Cotizaciones</div>
+          <div class="page-sub">Gestiona y consulta todas tus cotizaciones</div>
+        </div>
+        <button class="btn btn-primary" onclick="showView('nueva')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nuevo
+        </button>
+      </div>
+
+      <!-- BÚSQUEDA POR MES, DÍA Y AÑO -->
+      <div class="search-bar">
+        <input class="input" type="text" id="search-text" placeholder="Buscar por cliente o folio…" oninput="filtrarLista()"/>
+        <select class="input" id="search-mes" onchange="filtrarLista()" style="max-width:150px;">
+          <option value="">Todos los meses</option>
+          <option>Enero</option><option>Febrero</option><option>Marzo</option>
+          <option>Abril</option><option>Mayo</option><option>Junio</option>
+          <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+          <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+        </select>
+        <input class="input" type="number" id="search-dia" placeholder="Día" min="1" max="31" oninput="filtrarLista()" style="max-width:90px;"/>
+        <input class="input" type="number" id="search-anio" placeholder="Año" min="2000" max="2099" oninput="filtrarLista()" style="max-width:100px;"/>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Cliente</th>
+              <th>Mes</th>
+              <th>Total</th>
+              <th>Vencimiento</th>
+              <th>Estatus</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabla-cuerpo"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VISTA: NUEVA COTIZACIÓN -->
+    <div class="view" id="view-nueva">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Nueva Cotización</div>
+          <div class="page-sub">Completa los datos para generar la cotización</div>
+        </div>
+        <div style="display:flex;gap:.5rem;">
+          <button class="btn btn-ghost" onclick="generarPreview()">Vista Previa</button>
+          <button class="btn btn-primary" onclick="guardar()">Guardar</button>
+        </div>
+      </div>
+
+      <!-- DATOS DE LA COTIZACIÓN -->
+      <div class="card">
+        <div class="card-title">Datos de la Cotización</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Folio</label>
+            <input class="input" id="folio" placeholder="COT-001"/>
+          </div>
+          <div class="form-group">
+            <label>Fecha de emisión</label>
+            <input class="input" type="date" id="fecha"/>
+          </div>
+          <div class="form-group">
+            <label>Fecha de vencimiento</label>
+            <input class="input" type="date" id="fecha-venc"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Notas adicionales</label>
+            <input class="input" id="notas" placeholder="Condiciones, vigencia, etc."/>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATOS DEL PROVEEDOR -->
+      <div class="card">
+        <div class="card-title">Datos del Proveedor</div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Nombre / Razón Social</label>
+            <input class="input" id="prov-nombre" placeholder="Nombre del proveedor"/>
+          </div>
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input class="input" id="prov-tel" placeholder="998 000 0000"/>
+          </div>
+          <div class="form-group">
+            <label>CP</label>
+            <input class="input" id="prov-cp" placeholder="00000"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Dirección</label>
+            <input class="input" id="prov-dir" placeholder="Calle, Número, Ciudad"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATOS DEL CLIENTE -->
+      <div class="card">
+        <div class="card-title">Datos del Cliente</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nombre / Razón Social</label>
+            <input class="input" id="cliente" placeholder="Nombre del cliente"/>
+          </div>
+          <div class="form-group">
+            <label>RFC</label>
+            <input class="input" id="empresa" placeholder="RFC del cliente"/>
+          </div>
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input class="input" id="cli-tel" placeholder="998 000 0000"/>
+          </div>
+          <div class="form-group">
+            <label>CP</label>
+            <input class="input" id="cli-cp" placeholder="00000"/>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Dirección</label>
+            <input class="input" id="cli-dir" placeholder="Calle, Número, Ciudad"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTOS / SERVICIOS -->
+      <div class="card">
+        <div class="card-title">Productos / Servicios</div>
+
+        <div class="items-header">
+          <span>Descripción</span>
+          <span>Cant.</span>
+          <span>Precio unit.</span>
+          <span class="col-total">Subtotal</span>
+          <span></span>
+        </div>
+
+        <div id="items-container"></div>
+
+        <button class="btn btn-ghost" style="margin-top:.5rem;" onclick="agregarItem()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Agregar línea
+        </button>
+
+        <!-- TOTALES -->
+        <div class="totals-box" style="margin-top:1.5rem;">
+          <div class="totals-row">
+            <label>Subtotal</label>
+            <span id="t-subtotal">$0.00</span>
+          </div>
+          <div class="totals-row">
+            <label>IVA</label>
+            <div class="iva-select">
+              <button class="iva-btn active" id="iva0" onclick="setIva(0)">0%</button>
+              <button class="iva-btn" id="iva10" onclick="setIva(10)">10%</button>
+              <button class="iva-btn" id="iva16" onclick="setIva(16)">16%</button>
+            </div>
+          </div>
+          <div class="totals-row">
+            <label>Monto IVA</label>
+            <span id="t-iva">$0.00</span>
+          </div>
+          <div class="totals-row grand">
+            <label>Total</label>
+            <strong id="t-total">$0.00</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA: PREVIEW -->
+    <div class="view" id="view-preview">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Vista Previa</div>
+          <div class="page-sub">Así se verá al imprimir</div>
+        </div>
+        <button class="btn btn-primary" onclick="window.print()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Imprimir
+        </button>
+      </div>
+      <div class="preview-wrap" id="preview-content"></div>
+    </div>
+
+    <!-- VISTA: CONFIGURACIÓN -->
+    <div class="view" id="view-config">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Configuración</div>
+          <div class="page-sub">Personaliza tu empresa y datos bancarios</div>
+        </div>
+        <button class="btn btn-primary" onclick="guardarConfig()">Guardar cambios</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Información de la Empresa</div>
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:flex-start;">
+          <div>
+            <label style="font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:.5rem;">Logo</label>
+            <div class="settings-logo-upload" onclick="document.getElementById('logo-input').click()">
+              <img id="logo-preview" src="" alt="logo"/>
+              <svg id="logo-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span id="logo-text">Subir logo</span>
+            </div>
+            <input type="file" id="logo-input" accept="image/*" style="display:none" onchange="cargarLogo(event)"/>
+            <button class="btn btn-ghost" id="btn-quitar-logo" onclick="quitarLogo()" style="margin-top:.5rem;width:120px;font-size:.75rem;display:none;">
+              Quitar logo
+            </button>
+          </div>
+          <div class="form-grid" style="flex:1;min-width:260px;margin-top:.25rem;">
+            <div class="form-group">
+              <label>Nombre de empresa</label>
+              <input class="input" id="cfg-empresa" value="CotiExpress"/>
+            </div>
+            <div class="form-group">
+              <label>RFC</label>
+              <input class="input" id="cfg-rfc" placeholder="XAXX010101000"/>
+            </div>
+            <div class="form-group">
+              <label>Teléfono</label>
+              <input class="input" id="cfg-tel" placeholder="998 000 0000"/>
+            </div>
+            <div class="form-group">
+              <label>Correo</label>
+              <input class="input" id="cfg-email" placeholder="contacto@empresa.com"/>
+            </div>
+            <div class="form-group" style="grid-column:1/-1;">
+              <label>Dirección</label>
+              <input class="input" id="cfg-dir" placeholder="Calle, Número, Ciudad"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Datos Bancarios</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Banco</label>
+            <input class="input" id="cfg-banco" value="Bacomex"/>
+          </div>
+          <div class="form-group">
+            <label>Nombre de cuenta</label>
+            <input class="input" id="cfg-nombre-cuenta" value="Mi Proyecto Escolar"/>
+          </div>
+          <div class="form-group">
+            <label>N° de tarjeta</label>
+            <input class="input" id="cfg-tarjeta" value="1071 8015 2136"/>
+          </div>
+          <div class="form-group">
+            <label>CLABE / Clave</label>
+            <input class="input" id="cfg-clabe" value="136891236973281"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL VER COTIZACIÓN -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="cerrarModal(event)">
+  <div class="modal" id="modal-cot">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-titulo">Cotización</div>
+      <button class="modal-close" onclick="document.getElementById('modal-backdrop').classList.remove('open')" aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let cotizaciones = JSON.parse(localStorage.getItem('cotiexpress_data') || '[]');
+let ivaRate = 0;
+let items = [];
+let logoDataUrl = localStorage.getItem('cotiexpress_logo') || '';
+let config = JSON.parse(localStorage.getItem('cotiexpress_config') || '{}');
+
+// defaults config
+config = Object.assign({
+  empresa:'CotiExpress', rfc:'', tel:'', email:'', dir:'',
+  banco:'Bacomex', nombreCuenta:'Mi Proyecto Escolar',
+  tarjeta:'1071 8015 2136', clabe:'136891236973281'
+}, config);
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('fecha').valueAsDate = new Date();
+  document.getElementById('folio').value = 'COT-' + String(cotizaciones.length + 1).padStart(3,'0');
+  aplicarConfig();
+  agregarItem();
+  renderTabla(cotizaciones);
+  if (logoDataUrl) mostrarLogoPreview(logoDataUrl);
+  else document.getElementById('btn-quitar-logo').style.display = 'none';
+});
+
+function aplicarConfig(){
+  document.getElementById('cfg-empresa').value = config.empresa;
+  document.getElementById('cfg-rfc').value = config.rfc;
+  document.getElementById('cfg-tel').value = config.tel;
+  document.getElementById('cfg-email').value = config.email;
+  document.getElementById('cfg-dir').value = config.dir;
+  document.getElementById('cfg-banco').value = config.banco;
+  document.getElementById('cfg-nombre-cuenta').value = config.nombreCuenta;
+  document.getElementById('cfg-tarjeta').value = config.tarjeta;
+  document.getElementById('cfg-clabe').value = config.clabe;
+}
+
+// ── VIEWS ──
+function showView(v){
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelector(`[data-view="${v}"]`)?.classList.add('active');
+  closeSidebar();
+}
+
+// ── SIDEBAR MOBILE ──
+function toggleSidebar(){
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('overlay');
+  s.classList.toggle('open');
+  o.classList.toggle('visible');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('visible');
+}
+
+// ── IVA ──
+function setIva(r){
+  ivaRate = r;
+  ['iva0','iva10','iva16'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('iva'+r).classList.add('active');
+  calcTotals();
+}
+
+// ── ITEMS ──
+function agregarItem(){
+  const id = Date.now();
+  items.push({ id, desc:'', qty:1, price:0 });
+  renderItems();
+}
+
+function renderItems(){
+  const c = document.getElementById('items-container');
+  c.innerHTML = items.map(it => `
+    <div class="item-row" id="row-${it.id}">
+      <input class="input" placeholder="Descripción" value="${it.desc}"
+        oninput="updateItem(${it.id},'desc',this.value)"/>
+      <input class="input" type="number" min="1" value="${it.qty}" style="text-align:center"
+        oninput="updateItem(${it.id},'qty',this.value)"/>
+      <input class="input" type="number" min="0" step="0.01" value="${it.price}" placeholder="0.00"
+        oninput="updateItem(${it.id},'price',this.value)"/>
+      <span class="item-total col-total">${fmt(it.qty * it.price)}</span>
+      <button class="btn-del" onclick="eliminarItem(${it.id})" title="Eliminar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  `).join('');
+  calcTotals();
+}
+
+function updateItem(id, field, val){
+  const it = items.find(x => x.id === id);
+  if(!it) return;
+  it[field] = field === 'desc' ? val : parseFloat(val)||0;
+  const row = document.getElementById('row-'+id);
+  if(row) row.querySelector('.col-total').textContent = fmt(it.qty * it.price);
+  calcTotals();
+}
+
+function eliminarItem(id){
+  items = items.filter(x => x.id !== id);
+  renderItems();
+}
+
+function calcTotals(){
+  const sub = items.reduce((s,i) => s + i.qty*i.price, 0);
+  const iva = sub * ivaRate / 100;
+  document.getElementById('t-subtotal').textContent = fmt(sub);
+  document.getElementById('t-iva').textContent = fmt(iva);
+  document.getElementById('t-total').textContent = fmt(sub + iva);
+}
+
+// ── GUARDAR ──
+function guardar(){
+  const folio   = document.getElementById('folio').value.trim() || 'SIN-FOLIO';
+  const cliente = document.getElementById('cliente').value.trim() || 'Sin nombre';
+  const fecha   = document.getElementById('fecha').value;
+  const mes     = fecha ? new Date(fecha+'T00:00:00').toLocaleString('es-MX',{month:'long'}) : '—';
+  const sub     = items.reduce((s,i) => s + i.qty*i.price, 0);
+  const total   = sub + sub * ivaRate / 100;
+
+  const existe  = cotizaciones.findIndex(c => c.folio === folio);
+  const obj = {
+    folio, cliente, mes, total, estatus:'Pendiente',
+    empresa:   document.getElementById('empresa').value,
+    notas:     document.getElementById('notas').value,
+    fecha, fechaVenc: document.getElementById('fecha-venc').value,
+    // proveedor
+    provNombre: document.getElementById('prov-nombre').value,
+    provTel:    document.getElementById('prov-tel').value,
+    provCp:     document.getElementById('prov-cp').value,
+    provDir:    document.getElementById('prov-dir').value,
+    // cliente extra
+    cliTel: document.getElementById('cli-tel').value,
+    cliCp:  document.getElementById('cli-cp').value,
+    cliDir: document.getElementById('cli-dir').value,
+    items: JSON.parse(JSON.stringify(items)), ivaRate
+  };
+
+  if(existe >= 0) cotizaciones[existe] = obj;
+  else cotizaciones.push(obj);
+
+  localStorage.setItem('cotiexpress_data', JSON.stringify(cotizaciones));
+  toast('Cotización guardada correctamente');
+  renderTabla(cotizaciones);
+  showView('lista');
+}
+
+// ── LISTA / FILTRO ──
+function estatusSelClass(e){ return e==='Aprobada'?'sel-approved':e==='Rechazada'?'sel-rejected':'sel-pending'; }
+function estatusBadgeClass(e){ return e==='Aprobada'?'approved':e==='Rechazada'?'rejected':'pending'; }
+
+function renderTabla(data){
+  const tbody = document.getElementById('tabla-cuerpo');
+  if(!data.length){
+    tbody.innerHTML = `<tr><td colspan="6">
+      <div class="empty"><div class="empty-icon">📄</div>No hay cotizaciones aún.<br>Crea tu primera cotización.</div>
+    </td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(c => {
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    let vencTxt = '—'; let vencStyle = 'color:var(--muted)';
+    if(c.fechaVenc){
+      const fv = new Date(c.fechaVenc+'T00:00:00');
+      vencTxt = fv.toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+      if(c.estatus !== 'Aprobada' && fv < hoy) vencStyle = 'color:#dc3545;font-weight:600;';
+      else if(c.estatus !== 'Aprobada' && (fv - hoy) <= 3*86400000) vencStyle = 'color:#e6b800;font-weight:600;';
+    }
+    return `
+    <tr>
+      <td data-label="Folio"><strong>${c.folio}</strong></td>
+      <td data-label="Cliente">${c.cliente}</td>
+      <td data-label="Mes" style="text-transform:capitalize">${c.mes}</td>
+      <td data-label="Total"><strong>${fmt(c.total)}</strong></td>
+      <td data-label="Vencimiento"><span style="${vencStyle}">${vencTxt}</span></td>
+      <td data-label="Estatus"><span class="badge badge-${estatusBadgeClass(c.estatus)}" id="badge-${c.folio}">${c.estatus}</span></td>
+      <td data-label="Acciones" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
+        <select class="input ${estatusSelClass(c.estatus)}" id="sel-${c.folio}"
+          style="padding:.28rem .5rem;font-size:.75rem;max-width:120px;font-weight:600;border-width:2px;"
+          onchange="cambiarEstatus('${c.folio}',this.value)">
+          <option ${c.estatus==='Pendiente'?'selected':''}>Pendiente</option>
+          <option ${c.estatus==='Aprobada'?'selected':''}>Aprobada</option>
+          <option ${c.estatus==='Rechazada'?'selected':''}>Rechazada</option>
+        </select>
+        <button class="btn btn-ghost" style="padding:.28rem .7rem;font-size:.75rem;" onclick="verCotizacion('${c.folio}')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          Ver
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarLista(){
+  const txt  = document.getElementById('search-text').value.toLowerCase();
+  const mes  = document.getElementById('search-mes').value.toLowerCase();
+  const dia  = document.getElementById('search-dia').value;
+  const anio = document.getElementById('search-anio').value;
+  const filtrado = cotizaciones.filter(c => {
+    const matchTxt  = !txt  || c.folio.toLowerCase().includes(txt) || c.cliente.toLowerCase().includes(txt);
+    const matchMes  = !mes  || c.mes.toLowerCase() === mes;
+    const matchDia  = !dia  || (c.fecha && new Date(c.fecha+'T00:00:00').getDate() === parseInt(dia));
+    const matchAnio = !anio || (c.fecha && new Date(c.fecha+'T00:00:00').getFullYear() === parseInt(anio));
+    return matchTxt && matchMes && matchDia && matchAnio;
+  });
+  renderTabla(filtrado);
+}
+
+function cambiarEstatus(folio, estatus){
+  const c = cotizaciones.find(x => x.folio === folio);
+  if(!c) return;
+  c.estatus = estatus;
+  localStorage.setItem('cotiexpress_data', JSON.stringify(cotizaciones));
+  // update badge
+  const badge = document.getElementById('badge-'+folio);
+  if(badge){
+    badge.className = 'badge badge-'+estatusBadgeClass(estatus);
+    badge.textContent = estatus;
+  }
+  // update select border color
+  const sel = document.getElementById('sel-'+folio);
+  if(sel){
+    sel.className = `input ${estatusSelClass(estatus)}`;
+  }
+}
+
+// ── VER COTIZACIÓN (MODAL) ──
+function verCotizacion(folio){
+  const c = cotizaciones.find(x => x.folio === folio);
+  if(!c) return;
+  document.getElementById('modal-titulo').textContent = 'Cotización ' + c.folio;
+  const sub    = (c.items||[]).reduce((s,i) => s + i.qty*i.price, 0);
+  const ivaAmt = sub * (c.ivaRate||0) / 100;
+  const total  = sub + ivaAmt;
+  const filas  = (c.items||[]).map(i => `
+    <tr>
+      <td>${i.desc||'—'}</td>
+      <td style="text-align:center">${i.qty}</td>
+      <td style="text-align:right">${fmt(i.price)}</td>
+      <td style="text-align:right"><strong>${fmt(i.qty*i.price)}</strong></td>
+    </tr>`).join('');
+  const fd = d => d ? new Date(d+'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}) : '—';
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-section-title">Datos de la Cotización</div>
+    <div class="modal-row"><span class="modal-row-label">Folio</span><span class="modal-row-val">${c.folio}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Fecha de emisión</span><span class="modal-row-val">${fd(c.fecha)}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Fecha de vencimiento</span><span class="modal-row-val">${fd(c.fechaVenc)}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Estatus</span><span class="modal-row-val"><span class="badge badge-${estatusBadgeClass(c.estatus)}">${c.estatus}</span></span></div>
+    ${c.notas ? `<div class="modal-row"><span class="modal-row-label">Notas</span><span class="modal-row-val">${c.notas}</span></div>` : ''}
+
+    <div class="modal-section-title">Proveedor</div>
+    <div class="modal-row"><span class="modal-row-label">Nombre / Razón Social</span><span class="modal-row-val">${c.provNombre||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Teléfono</span><span class="modal-row-val">${c.provTel||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Dirección</span><span class="modal-row-val">${c.provDir||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">CP</span><span class="modal-row-val">${c.provCp||'—'}</span></div>
+
+    <div class="modal-section-title">Cliente</div>
+    <div class="modal-row"><span class="modal-row-label">Nombre / Razón Social</span><span class="modal-row-val">${c.cliente||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">RFC</span><span class="modal-row-val">${c.empresa||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Teléfono</span><span class="modal-row-val">${c.cliTel||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Dirección</span><span class="modal-row-val">${c.cliDir||'—'}</span></div>
+    <div class="modal-row"><span class="modal-row-label">CP</span><span class="modal-row-val">${c.cliCp||'—'}</span></div>
+
+    <div class="modal-section-title">Productos / Servicios</div>
+    <table class="modal-items-table">
+      <thead><tr><th>Descripción</th><th>Cant.</th><th style="text-align:right">P. Unit.</th><th style="text-align:right">Subtotal</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+    <div class="modal-totals">
+      <div class="r"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+      <div class="r"><span>IVA (${c.ivaRate||0}%)</span><span>${fmt(ivaAmt)}</span></div>
+      <div class="r"><span>Total</span><span>${fmt(total)}</span></div>
+    </div>
+    <div class="modal-bank">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.3rem;">Datos Bancarios</div>
+      Banco: <strong>${config.banco}</strong> &nbsp;|&nbsp; A nombre de: <strong>${config.nombreCuenta}</strong><br/>
+      N° Tarjeta: ${config.tarjeta} &nbsp;|&nbsp; CLABE: ${config.clabe}
+    </div>
+  `;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function cerrarModal(e){
+  if(e.target === document.getElementById('modal-backdrop'))
+    document.getElementById('modal-backdrop').classList.remove('open');
+}
+
+// ── PREVIEW ──
+function generarPreview(){
+  const folio    = document.getElementById('folio').value || '—';
+  const fecha    = document.getElementById('fecha').value;
+  const fechaVenc= document.getElementById('fecha-venc').value;
+  const cliente  = document.getElementById('cliente').value || '—';
+  const empresa  = document.getElementById('empresa').value || '';
+  const notas    = document.getElementById('notas').value;
+  // proveedor
+  const provNombre = document.getElementById('prov-nombre').value;
+  const provTel    = document.getElementById('prov-tel').value;
+  const provCp     = document.getElementById('prov-cp').value;
+  const provDir    = document.getElementById('prov-dir').value;
+  // cliente extra
+  const cliTel = document.getElementById('cli-tel').value;
+  const cliCp  = document.getElementById('cli-cp').value;
+  const cliDir = document.getElementById('cli-dir').value;
+
+  const sub    = items.reduce((s,i) => s + i.qty*i.price, 0);
+  const ivaAmt = sub * ivaRate / 100;
+  const total  = sub + ivaAmt;
+  const fmtDate = d => d ? new Date(d+'T00:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}) : '—';
+
+  const logoHtml = logoDataUrl
+    ? `<img src="${logoDataUrl}" class="prev-logo-img" alt="Logo"/>`
+    : `<div class="prev-logo-placeholder">LOGO</div>`;
+
+  const contactItems = [
+    config.dir   ? `<span>📍 ${config.dir}</span>` : '',
+    config.tel   ? `<span>📞 ${config.tel}</span>` : '',
+    config.email ? `<span>✉️ ${config.email}</span>` : '',
+    config.rfc   ? `<span>RFC: ${config.rfc}</span>` : '',
+  ].filter(Boolean).join('');
+
+  const filas = items.map(i => `
+    <tr>
+      <td>${i.desc||'—'}</td>
+      <td style="text-align:center">${i.qty}</td>
+      <td style="text-align:right">${fmt(i.price)}</td>
+      <td style="text-align:right"><strong>${fmt(i.qty*i.price)}</strong></td>
+    </tr>`).join('');
+
+  // helper: build a mini detail line (label: value) only if value exists
+  const dl = (lbl, val) => val ? `<div style="font-size:.8rem;line-height:1.8;"><span style="color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;font-weight:600;">${lbl}:</span> ${val}</div>` : '';
+
+  document.getElementById('preview-content').innerHTML = `
+
+    <!-- CABECERA CENTRADA -->
+    <div class="prev-hero">
+      ${logoHtml}
+      <div class="prev-brand">Coti<span>Express</span></div>
+      ${config.empresa && config.empresa !== 'CotiExpress' ? `<div class="prev-empresa-sub">${config.empresa}</div>` : ''}
+      ${contactItems ? `<div class="prev-contact">${contactItems}</div>` : ''}
+    </div>
+
+    <!-- PROVEEDOR + CLIENTE lado a lado -->
+    <div class="prev-info-row" style="margin-bottom:1.25rem;">
+      <div class="prev-info-block">
+        <div class="prev-info-block-title">Proveedor</div>
+        ${provNombre ? `<div style="font-weight:600;font-size:.9rem;margin-bottom:.35rem;">${provNombre}</div>` : '<div style="color:var(--muted);font-size:.82rem;">—</div>'}
+        ${dl('Tel', provTel)}
+        ${dl('Dirección', provDir)}
+        ${dl('CP', provCp)}
+      </div>
+      <div class="prev-info-block">
+        <div class="prev-info-block-title">Cliente</div>
+        <div style="font-weight:600;font-size:.9rem;margin-bottom:.35rem;">${cliente}</div>
+        ${dl('RFC', empresa)}
+        ${dl('Tel', cliTel)}
+        ${dl('Dirección', cliDir)}
+        ${dl('CP', cliCp)}
+      </div>
+    </div>
+
+    <!-- DATOS DE LA COTIZACIÓN -->
+    <div class="prev-info-block" style="margin-bottom:1.5rem;">
+      <div class="prev-info-block-title">Datos de la Cotización</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem .75rem;margin-top:.25rem;">
+        <div><div class="prev-ficha-label">Folio</div><div class="prev-ficha-val">${folio}</div></div>
+        <div><div class="prev-ficha-label">Fecha de emisión</div><div class="prev-ficha-val">${fmtDate(fecha)}</div></div>
+        <div><div class="prev-ficha-label">Fecha de vencimiento</div><div class="prev-ficha-val">${fmtDate(fechaVenc)}</div></div>
+        <div><div class="prev-ficha-label">IVA aplicado</div><div class="prev-ficha-val">${ivaRate}%</div></div>
+      </div>
+    </div>
+
+    <!-- TABLA DE PRODUCTOS -->
+    <table class="prev-items">
+      <thead>
+        <tr>
+          <th>Descripción</th>
+          <th style="text-align:center;width:70px">Cant.</th>
+          <th style="text-align:right;width:110px">P. Unit.</th>
+          <th style="text-align:right;width:110px">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>${filas}</tbody>
+    </table>
+
+    <!-- TOTALES -->
+    <div class="prev-totals-wrap">
+      <div class="prev-totals">
+        <div class="r"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+        <div class="r"><span>IVA (${ivaRate}%)</span><span>${fmt(ivaAmt)}</span></div>
+        <div class="r"><span>Total</span><span>${fmt(total)}</span></div>
+      </div>
+    </div>
+
+    <!-- NOTAS -->
+    ${notas ? `
+    <div class="prev-notes">
+      <div class="prev-notes-label">Notas / Condiciones</div>
+      ${notas}
+    </div>` : ''}
+
+    <!-- DATOS BANCARIOS -->
+    <div class="prev-bank">
+      <div class="prev-bank-header">Datos Bancarios — Información de pago</div>
+      <div class="prev-bank-grid">
+        <div class="prev-bank-cell">
+          <div class="prev-bank-cell-label">Banco</div>
+          <div class="prev-bank-cell-val">${config.banco}</div>
+        </div>
+        <div class="prev-bank-cell">
+          <div class="prev-bank-cell-label">Titular de cuenta</div>
+          <div class="prev-bank-cell-val">${config.nombreCuenta}</div>
+        </div>
+        <div class="prev-bank-cell">
+          <div class="prev-bank-cell-label">N° de tarjeta</div>
+          <div class="prev-bank-cell-val">${config.tarjeta}</div>
+        </div>
+        <div class="prev-bank-cell">
+          <div class="prev-bank-cell-label">CLABE / Clave</div>
+          <div class="prev-bank-cell-val">${config.clabe}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  showView('preview');
+}
+
+// ── LOGO ──
+function cargarLogo(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    logoDataUrl = ev.target.result;
+    localStorage.setItem('cotiexpress_logo', logoDataUrl);
+    mostrarLogoPreview(logoDataUrl);
+  };
+  reader.readAsDataURL(file);
+}
+function mostrarLogoPreview(src){
+  document.getElementById('logo-preview').src = src;
+  document.getElementById('logo-preview').style.display = 'block';
+  document.getElementById('logo-icon').style.display = 'none';
+  document.getElementById('logo-text').style.display = 'none';
+  document.getElementById('btn-quitar-logo').style.display = 'block';
+}
+
+function quitarLogo(){
+  logoDataUrl = '';
+  localStorage.removeItem('cotiexpress_logo');
+  document.getElementById('logo-preview').src = '';
+  document.getElementById('logo-preview').style.display = 'none';
+  document.getElementById('logo-icon').style.display = '';
+  document.getElementById('logo-text').style.display = '';
+  document.getElementById('btn-quitar-logo').style.display = 'none';
+  document.getElementById('logo-input').value = '';
+  toast('Logo eliminado');
+}
+
+// ── CONFIG ──
+function guardarConfig(){
+  config = {
+    empresa: document.getElementById('cfg-empresa').value,
+    rfc:     document.getElementById('cfg-rfc').value,
+    tel:     document.getElementById('cfg-tel').value,
+    email:   document.getElementById('cfg-email').value,
+    dir:     document.getElementById('cfg-dir').value,
+    banco:   document.getElementById('cfg-banco').value,
+    nombreCuenta: document.getElementById('cfg-nombre-cuenta').value,
+    tarjeta: document.getElementById('cfg-tarjeta').value,
+    clabe:   document.getElementById('cfg-clabe').value,
+  };
+  localStorage.setItem('cotiexpress_config', JSON.stringify(config));
+  toast('Configuración guardada');
+}
+
+// ── UTILS ──
+function fmt(n){ return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n||0); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
